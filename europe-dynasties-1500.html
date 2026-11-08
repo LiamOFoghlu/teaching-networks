@@ -49,7 +49,7 @@ h1{font-size:22px;font-weight:500;margin:0 0 4px}
 </main>
 <script>
 const T={union:{c:'#7F77DD',w:2.6,d:'',n:'Same dynasty / union'},marriage:{c:'#D4537E',w:1.6,d:'',n:'Dynastic marriage'},alliance:{c:'#1D9E75',w:1.4,d:'6 4',n:'Alliance / pact'},vassal:{c:'#888780',w:1.2,d:'4 3',n:'Vassal or tributary → overlord'},obedience:{c:'#EF9F27',w:1.4,d:'1 4',n:'Schism allegiance (1400)'}};
-const P={norway:[330,30,'l'],sweden:[440,30,'r'],denmark:[350,92,'b'],scotland:[150,55,'r'],england:[178,130,'r'],dutch:[300,95,'l'],low:[285,148,'r'],welf:[385,128,'r'],brittany:[175,200,'l'],france:[250,215,'b'],toulouse:[200,275,'l'],avignon:[268,285,'r'],navarre:[160,255,'l'],portugal:[45,360,'b'],leon:[78,310,'l'],castile:[118,340,'b'],aragon:[205,345,'r'],savoy:[300,258,'l'],milan:[342,248,'r'],venice:[425,268,'r'],ferrara:[392,302,'r'],florence:[348,330,'l'],papal:[402,356,'r'],naples:[455,415,'r'],sicily:[392,465,'r'],hre:[390,188,'b'],bohemia:[452,170,'r'],hungary:[505,250,'r'],poland:[525,150,'t'],teutonic:[480,82,'t'],lithuania:[605,108,'r'],muscovy:[690,55,'b'],horde:[700,205,'b'],crimea:[668,318,'b'],moldavia:[598,272,'r'],wallachia:[555,318,'b'],serbia:[492,332,'b'],bulgaria:[575,372,'r'],byzantium:[598,430,'b'],ottoman:[705,468,'b']};
+const P={norway:[330,30,'l'],sweden:[440,30,'r'],denmark:[350,92,'b'],scotland:[150,55,'r'],england:[178,130,'r'],dutch:[300,95,'l'],low:[285,148,'r'],welf:[385,128,'r'],brittany:[175,200,'l'],france:[250,215,'b'],toulouse:[200,275,'l'],avignon:[268,285,'r'],navarre:[160,255,'l'],portugal:[45,360,'b'],leon:[78,310,'l'],castile:[118,340,'b'],aragon:[205,345,'r'],savoy:[300,258,'l'],milan:[342,248,'r'],venice:[425,268,'r'],ferrara:[392,302,'r'],florence:[348,330,'l'],papal:[402,356,'r'],naples:[455,415,'r'],sicily:[392,465,'r'],hre:[390,188,'b'],austria:[452,225,'r'],bohemia:[452,170,'r'],hungary:[505,250,'r'],poland:[525,150,'t'],teutonic:[480,82,'t'],lithuania:[605,108,'r'],muscovy:[690,55,'b'],horde:[700,205,'b'],crimea:[668,318,'b'],moldavia:[598,272,'r'],wallachia:[555,318,'b'],serbia:[492,332,'b'],bulgaria:[575,372,'r'],byzantium:[598,430,'b'],ottoman:[705,468,'b']};
 const Y=[1200,1300,1400,1500,1600];
 const D={
 1200:{N:{
@@ -175,6 +175,7 @@ portugal:['Portugal · Avis','John I',0],
 papal:['Papacy (Rome)','Boniface IX',1],
 avignon:['Papacy (Avignon)','Benedict XIII; France, Castile and Navarre withdrew obedience 1398–1403',0],
 hre:['Empire · Wittelsbach','Rupert of the Palatinate, elected 1400',1],
+austria:['Austria · Habsburg','Divided: Albert IV in Austria; William in Styria, Carinthia and Tyrol',0],
 bohemia:['Bohemia · Luxembourg','Wenceslaus IV, deposed as King of the Romans 1400',1],
 hungary:['Hungary · Luxembourg','Sigismund',1],
 poland:['Poland · Jagiellon','Władysław II Jagiełło',1],
@@ -206,6 +207,8 @@ E:[
 ['marriage','navarre','castile','Charles III married Eleanor of Castile'],
 ['marriage','lithuania','muscovy','Vasily I married Sophia, Vytautas\'s daughter (1391)'],
 ['marriage','serbia','ottoman','Olivera Lazarević married Bayezid I'],
+['marriage','austria','naples','William of Habsburg marries Joanna of Durazzo, Ladislaus\'s sister (1401)'],
+['vassal','austria','hre','Imperial duchies held by the Habsburgs'],
 ['alliance','england','portugal','Treaty of Windsor (1386)'],
 ['alliance','france','scotland','The Auld Alliance'],
 ['alliance','france','castile','Franco-Castilian alliance since 1368'],
