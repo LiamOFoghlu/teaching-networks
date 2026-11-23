@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Threshold cascade on a small-world network: rewire each tie with probability p and see how often the cascade escapes the dense cluster.">
+<title>Small-World Cascades</title>
+<style>
+:root{--bg:#ffffff;--text:#1f1e1b;--muted:#6b6a64;--border:rgba(0,0,0,.12);--chip:#f3f2ee;--edge:#b4b2a9;--adopt:#1D9E75;--adopt-f:#E1F5EE;--new:#EF9F27;--seed:#0F6E56;--node-f:#ffffff;--hot:#E24B4A}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--text:#ecebe6;--muted:#a3a29b;--border:rgba(255,255,255,.14);--chip:#2a2a27;--edge:#5f5e5a;--adopt-f:#085041;--seed:#5DCAA5;--node-f:#1c1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+main{max-width:980px;margin:0 auto;padding:24px 16px 32px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:22px 0 6px}
+.sub{font-size:14px;color:var(--muted);margin:0 0 16px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;font-size:14px;margin:0 0 10px}
+.ctl label{display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer;user-select:none}
+#T,#P{width:180px}
+select{font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px 8px}
+
+#tally{font-size:13px;color:var(--muted);margin:4px 0 0}
+#tally b{color:var(--text);font-weight:500}
+#Tout,#Pout{font-weight:500;color:var(--text);min-width:40px;font-variant-numeric:tabular-nums}
+button{font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:5px 14px;cursor:pointer}
+button:hover{background:var(--chip)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+#net{display:block;width:100%;height:auto}
+#net line{stroke:var(--edge);stroke-width:2}
+#net line.rw{stroke:var(--hot);stroke-dasharray:7 5}
+#net line.live{stroke:var(--adopt);stroke-width:2.6}
+#net .n circle{stroke:var(--text);stroke-width:1.5;fill:var(--node-f);transition:fill .25s}
+#net .n.ad circle{fill:var(--adopt-f);stroke:var(--adopt);stroke-width:2.5}
+#net .n.new circle{stroke:var(--new);stroke-width:4}
+#net .n.seed circle{stroke:var(--seed);stroke-width:5}
+#net .n text.id{font-size:20px;text-anchor:middle;dominant-baseline:central;fill:var(--text)}
+#net .n text.fr{font-size:13px;text-anchor:middle;fill:var(--muted)}
+#net .stub circle{fill:none;stroke:var(--edge);stroke-dasharray:4 4;stroke-width:1.5}
+#net .stub text{font-size:13px;fill:var(--muted);text-anchor:middle}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--chip);border-radius:8px;padding:10px 12px}
+.stat .l{font-size:12px;color:var(--muted)}
+.stat .v{font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+#log{font-size:13px;color:var(--muted);line-height:1.7;margin-top:12px}
+#log b{color:var(--text);font-weight:500}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:6px 0 0}
+.lg span{display:flex;align-items:center;gap:6px}
+#chart{display:block;width:100%;height:auto}
+#chart text{font-size:12px;fill:var(--muted)}
+#chart .ax{stroke:var(--border)}
+#chart .step{fill:none;stroke:var(--adopt);stroke-width:2.2}
+#chart .avg{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-dasharray:5 4}
+#chart .cur{stroke:var(--new);stroke-width:2}
+.note{font-size:12px;color:var(--muted);margin-top:22px;border-top:1px solid var(--border);padding-top:10px}
+.note p{margin:0 0 6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Threshold cascades in a small world</h1>
+<p class="sub">This is the Easley and Kleinberg network with two extra local ties (4–9 and 5–10), so the seeds sit in a tight-knit neighbourhood. Nodes 7 and 8 adopt a new behaviour first. In each round, every node adopts if at least a share T of its neighbours have already adopted. The cascade stops when a round produces no new adopters. Rewiring moves each tie, with probability p, to a randomly chosen node.</p>
+<div class="ctl">
+<label>Threshold T <input type="range" id="T" min="0" max="1" step="0.01" value="0.40"><span id="Tout">0.40</span></label>
+<button id="step" type="button">Next round</button>
+<button id="play" type="button">Play</button>
+<button id="reset" type="button">Reset cascade</button>
+</div>
+<div class="ctl">
+<label>Rewiring probability p <input type="range" id="P" min="0" max="1" step="0.01" value="0.05"><span id="Pout">0.05</span></label>
+<button id="rewire" type="button">Rewire</button>
+</div>
+<div class="grid">
+<div>
+<svg id="net" viewBox="0 0 900 820" role="img" aria-labelledby="t d"><title id="t">Network for the threshold cascade</title><desc id="d">Seventeen-node network; nodes 7 and 8 are the initial adopters.</desc><g id="E"></g><g id="V"></g></svg>
+<div class="lg">
+<span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="var(--adopt-f)" stroke="var(--seed)" stroke-width="3"/></svg>Initial adopter</span>
+<span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="var(--adopt-f)" stroke="var(--adopt)" stroke-width="2"/></svg>Adopted</span>
+<span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="var(--adopt-f)" stroke="var(--new)" stroke-width="3"/></svg>Adopted this round</span>
+<span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="var(--node-f)" stroke="var(--text)" stroke-width="1.5"/></svg>Not yet adopted</span>
+<span><svg width="22" height="16"><line x1="1" y1="8" x2="21" y2="8" stroke="var(--hot)" stroke-width="2" stroke-dasharray="5 3"/></svg>Rewired tie</span>
+</div>
+</div>
+<div>
+<div class="stats" id="stats"></div>
+<div id="log"></div>
+<h2>Final cascade size by threshold</h2>
+<div class="lg"><span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--adopt)" stroke-width="2.2"/></svg>Current network</span><span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 4"/></svg>Average of 200 rewirings at this p</span></div>
+<p id="tally"></p>
+<svg id="chart" viewBox="0 0 360 230" role="img" aria-label="Final number of adopters for every threshold from 0 to 1"></svg>
+</div>
+</div>
+<div class="note">
+<p>Under each node is the share of its neighbours who have adopted. Updating is simultaneous: each round, every node compares that share with T, and adopters never switch back.</p>
+<p>A cascade stops at a cluster that is too dense: when every node in a group has more than 1 − T of its neighbours inside the group, outside adopters can never reach the threshold (Easley and Kleinberg, <i>Networks, Crowds, and Markets</i>, 2010, ch. 19, from which this network is taken).</p>
+<p>Rewiring follows Watts and Strogatz (1998). Each click goes through every tie once. With probability p, the tie keeps one end, chosen at random, and its other end moves to a random node it is not already linked to. The number of ties stays the same, but degrees change. Every click starts again from the original network, so each rewiring is a fresh draw; set p to 0 and click to get the original back. Random ties shorten paths and break up dense clusters, which can let a cascade escape a cluster that stopped it before. They can also spread a node's ties away from adopters, which can stop a cascade that used to succeed. Clustering is the share of connected triples that are closed (transitivity).</p>
+<p>This is the network from Easley and Kleinberg with two local ties added (4–9 and 5–10). These close triangles on the left, so the neighbourhood around the seeds is tight-knit, as in the lattice that Watts and Strogatz start from. At T = 0.4 the cascade still stops at the dense cluster on the right. But now rewiring rarely breaks the left side, so a few random ties usually help the cascade rather than hurt it. 
+<p>App generated by Claude (Anthropic).</p>
+</div>
+</main>
+<script>
+const POS={4:[198,88],5:[430,88],6:[102,242],7:[325,236],8:[548,236],9:[198,400],10:[430,400],11:[272,601],12:[500,572],13:[670,495],14:[725,357],15:[430,765],16:[658,707],17:[860,495]};
+const STUB=[30,242];
+const EK=[[4,5],[4,7],[4,6],[5,7],[5,8],[7,8],[6,9],[7,9],[7,10],[8,10],[8,14],[9,10],[9,11],[10,12],[11,12],[11,15],[12,15],[12,13],[12,16],[13,14],[13,17],[13,16],[14,17],[16,17],[15,16]];
+const SEEDS=[7,8],IDS=Object.keys(POS).map(Number);
+const ns='http://www.w3.org/2000/svg';
+const st={T:0.40,P:0.05,stub:false,adopt:new Map(),round:0,done:false,timer:null};
+const SW=EK.concat([[4,9],[5,10]]),BASES={ek:EK,sw:SW};let base='sw';const fresh=()=>BASES[base].map(([a,b])=>({a,b,rw:false}));
+let edges=SW.map(([a,b])=>({a,b,rw:false}));
+const nb={};function buildNb(){IDS.forEach(i=>nb[i]=[]);edges.forEach(({a,b})=>{nb[a].push(b);nb[b].push(a)})}buildNb();
+const deg=i=>nb[i].length+(i===6&&st.stub?1:0);
+const share=(i,ad)=>{const d=deg(i);return d?nb[i].filter(j=>ad.has(j)).length/d:0};
+const eps=1e-9;
+function stepOnce(ad,T){const add=IDS.filter(i=>!ad.has(i)&&share(i,ad)>=T-eps);return add}
+function simulateOn(nbx,T){const dg=i=>nbx[i].length+(i===6&&st.stub?1:0);const ad=new Map(SEEDS.map(s=>[s,0]));let r=0;for(;;){const add=IDS.filter(i=>!ad.has(i)&&(dg(i)?nbx[i].filter(j=>ad.has(j)).length/dg(i):0)>=T-eps);if(!add.length)break;r++;add.forEach(i=>ad.set(i,r))}return ad.size}
+function rewireOnce(es,p){const out=es.map(e=>({...e}));const has=(x,y)=>out.some(e=>(e.a===x&&e.b===y)||(e.a===y&&e.b===x));let k=0;
+out.forEach(e=>{if(Math.random()>=p)return;const keep=Math.random()<0.5?e.a:e.b;const cand=IDS.filter(j=>j!==keep&&!has(keep,j));if(!cand.length)return;const nw=cand[Math.floor(Math.random()*cand.length)];e.a=keep;e.b=nw;e.rw=true;k++});return {es:out,k}}
+function nbOf(es){const m={};IDS.forEach(i=>m[i]=[]);es.forEach(({a,b})=>{m[a].push(b);m[b].push(a)});return m}
+function transitivity(m){let tri=0,trip=0;IDS.forEach(i=>{const n=m[i],d=n.length;trip+=d*(d-1)/2;for(let x=0;x<d;x++)for(let y=x+1;y<d;y++)if(m[n[x]].includes(n[y]))tri++});return trip?tri/trip:0}
+let avgCache={key:null,pts:null,sizes:null};
+function avgCurve(){const key=base+'|'+st.P;if(avgCache.key===key)return avgCache.pts;const N=200,sum=new Array(101).fill(0),sizes=[];const o=fresh();for(let r=0;r<N;r++){const m=nbOf(rewireOnce(o,st.P).es),row=[];for(let k=0;k<=100;k++){const v=simulateOn(m,k/100);row.push(v);sum[k]+=v}sizes.push(row)}avgCache={key,pts:sum.map((v,k)=>[k/100,v/N]),sizes};return avgCache.pts}
+function tally(){avgCurve();const k=Math.round(st.T*100),b0=simulateOn(nbOf(fresh()),st.T),N=avgCache.sizes.length;let m=0,l=0,f=0;avgCache.sizes.forEach(r=>{if(r[k]>b0)m++;else if(r[k]<b0)l++;if(r[k]===IDS.length)f++});const pc=x=>Math.round(100*x/N)+'%';document.getElementById('tally').innerHTML=`Of 200 rewirings at p = ${fmt(st.P)} and T = ${fmt(st.T)}, compared with the unrewired network (${b0} adopters): <b>${pc(m)}</b> spread further, <b>${pc(N-m-l)}</b> the same, <b>${pc(l)}</b> less. <b>${pc(f)}</b> reach every node.`}
+function simulate(T){const ad=new Map(SEEDS.map(s=>[s,0]));let r=0;for(;;){const add=stepOnce(ad,T);if(!add.length)break;r++;add.forEach(i=>ad.set(i,r))}return {ad,rounds:r}}
+const E=document.getElementById('E'),V=document.getElementById('V'),els={};let lines=[];
+function drawEdges(){lines.forEach(x=>x[2].remove());lines=[];edges.forEach(({a,b,rw})=>{const l=document.createElementNS(ns,'line');l.setAttribute('x1',POS[a][0]);l.setAttribute('y1',POS[a][1]);l.setAttribute('x2',POS[b][0]);l.setAttribute('y2',POS[b][1]);if(rw)l.classList.add('rw');E.insertBefore(l,E.firstChild);lines.push([a,b,l])})}
+drawEdges();
+const stubL=document.createElementNS(ns,'line');stubL.setAttribute('x1',STUB[0]+18);stubL.setAttribute('y1',STUB[1]);stubL.setAttribute('x2',POS[6][0]);stubL.setAttribute('y2',POS[6][1]);stubL.setAttribute('stroke-dasharray','6 5');E.appendChild(stubL);
+const stubG=document.createElementNS(ns,'g');stubG.setAttribute('class','stub');stubG.innerHTML=`<circle cx="${STUB[0]}" cy="${STUB[1]}" r="18"/><text x="${STUB[0]}" y="${STUB[1]+5}">…</text>`;V.appendChild(stubG);
+IDS.forEach(i=>{const [x,y]=POS[i];const g=document.createElementNS(ns,'g');g.setAttribute('class','n');
+g.innerHTML=`<circle cx="${x}" cy="${y}" r="30"/><text class="id" x="${x}" y="${y}">${i}</text><text class="fr" x="${x}" y="${y+48}"></text>`;
+V.appendChild(g);els[i]=g});
+function reset(){clearInterval(st.timer);st.timer=null;document.getElementById('play').textContent='Play';st.adopt=new Map(SEEDS.map(s=>[s,0]));st.round=0;st.done=false;draw()}
+function next(){if(st.done)return false;const add=stepOnce(st.adopt,st.T);if(!add.length){st.done=true;draw();return false}st.round++;add.forEach(i=>st.adopt.set(i,st.round));if(!stepOnce(st.adopt,st.T).length)st.done=true;draw();return true}
+function fmt(x){return (Math.round(x*100)/100).toFixed(2)}
+function frac(i){const d=deg(i),k=nb[i].filter(j=>st.adopt.has(j)).length;return `${k}/${d}`}
+function draw(){const ad=st.adopt;
+document.getElementById('Tout').textContent=fmt(st.T);
+stubL.style.display=stubG.style.display=st.stub?'':'none';
+lines.forEach(([a,b,l])=>l.classList.toggle('live',ad.has(a)&&ad.has(b)));
+document.getElementById('Pout').textContent=fmt(st.P);
+IDS.forEach(i=>{const g=els[i],a=ad.has(i);g.classList.toggle('ad',a);g.classList.toggle('seed',SEEDS.includes(i));g.classList.toggle('new',a&&ad.get(i)===st.round&&st.round>0);
+g.querySelector('.fr').textContent=SEEDS.includes(i)?'seed':frac(i)});
+const total=IDS.length,n=ad.size;
+document.getElementById('stats').innerHTML=[['Round',st.round],['Adopters',`${n} of ${total}`],['Status',st.done?(n===total?'Complete cascade':'Cascade stopped'):'Spreading…'],['Threshold',fmt(st.T)],['Rewired ties',`${edges.filter(e=>e.rw).length} of ${edges.length}`],['Clustering',transitivity(nb).toFixed(2)]].map(([l,v])=>`<div class="stat"><div class="l">${l}</div><div class="v" style="font-size:${l==='Status'?'16px':'20px'}">${v}</div></div>`).join('');
+const byR={};ad.forEach((r,i)=>{(byR[r]=byR[r]||[]).push(i)});
+let html=Object.keys(byR).sort((a,b)=>a-b).map(r=>`<b>${+r===0?'Start':'Round '+r}</b>: ${byR[r].sort((a,b)=>a-b).join(', ')}`).join('<br>');
+if(st.done&&n<total){const stuck=IDS.filter(i=>!ad.has(i)).sort((a,b)=>a-b);html+=`<br><b>Never adopt</b>: ${stuck.join(', ')}`}
+document.getElementById('log').innerHTML=html;chart()}
+function chart(){const svg=document.getElementById('chart'),W=360,H=230,L=40,R=12,Tp=12,B=36,pw=W-L-R,ph=H-Tp-B,total=IDS.length;
+const pts=[];for(let k=0;k<=100;k++){const T=k/100;pts.push([T,simulate(T).ad.size])}
+const X=t=>L+t*pw,Yv=v=>Tp+ph-(v/total)*ph;
+let d=`M${X(0)} ${Yv(pts[0][1])}`;for(let k=1;k<pts.length;k++){d+=`H${X(pts[k][0]).toFixed(1)}V${Yv(pts[k][1]).toFixed(1)}`}
+let s=`<line class="ax" x1="${L}" y1="${Tp+ph}" x2="${L+pw}" y2="${Tp+ph}"/><line class="ax" x1="${L}" y1="${Tp}" x2="${L}" y2="${Tp+ph}"/>`;
+[0,0.25,0.5,0.75,1].forEach(t=>{s+=`<text x="${X(t)}" y="${Tp+ph+16}" text-anchor="middle">${t}</text>`});
+[2,6,10,14].forEach(v=>{s+=`<text x="${L-6}" y="${Yv(v)+4}" text-anchor="end">${v}</text><line class="ax" x1="${L}" y1="${Yv(v)}" x2="${L+pw}" y2="${Yv(v)}" stroke-dasharray="2 4"/>`});
+s+=`<text x="${L+pw/2}" y="${H-4}" text-anchor="middle">Threshold T</text><text x="12" y="${Tp+ph/2}" text-anchor="middle" transform="rotate(-90 12 ${Tp+ph/2})">Final adopters</text>`;
+const av=avgCurve();let da=`M${X(av[0][0])} ${Yv(av[0][1]).toFixed(1)}`;for(let k=1;k<av.length;k++)da+=`L${X(av[k][0]).toFixed(1)} ${Yv(av[k][1]).toFixed(1)}`;s+=`<path class="avg" d="${da}"/>`;
+s+=`<path class="step" d="${d}"/>`;const cur=simulate(st.T).ad.size;
+s+=`<line class="cur" x1="${X(st.T)}" y1="${Tp}" x2="${X(st.T)}" y2="${Tp+ph}"/><circle cx="${X(st.T)}" cy="${Yv(cur)}" r="4.5" fill="var(--new)"/>`;
+svg.innerHTML=s;tally()}
+document.getElementById('T').oninput=e=>{st.T=+e.target.value;reset()};
+document.getElementById('step').onclick=()=>next();
+document.getElementById('reset').onclick=reset;
+document.getElementById('P').oninput=e=>{st.P=+e.target.value;draw()};
+document.getElementById('rewire').onclick=()=>{edges=rewireOnce(fresh(),st.P).es;buildNb();drawEdges();reset()};
+document.getElementById('play').onclick=e=>{if(st.timer){clearInterval(st.timer);st.timer=null;e.target.textContent='Play';return}
+if(st.done)reset();e.target.textContent='Pause';st.timer=setInterval(()=>{if(!next()||st.done){clearInterval(st.timer);st.timer=null;document.getElementById('play').textContent='Play'}},900)};
+reset();
+</script>
+</body>
+</html>
